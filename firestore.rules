@@ -1,0 +1,203 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Global Hardened Primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'prin26122007@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // -------------------------------------------------------------------------
+    // Entity Validation Blueprints (Synchronized with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidPhotoUrls(urls) {
+      return urls is list
+        && urls.size() <= 12
+        && (urls.size() == 0 || (urls[0] is string && urls[0].size() <= 2048));
+    }
+
+    function isValidCar(data, carId) {
+      return data.keys().hasAll([
+          'id', 'brand', 'model', 'year', 'price', 'fuel', 'kilometers',
+          'description', 'photoUrls', 'hasSubcollectionPhotos', 'photoCount',
+          'createdBy', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'brand', 'model', 'year', 'price', 'fuel', 'kilometers',
+          'description', 'photoUrls', 'hasSubcollectionPhotos', 'photoCount',
+          'createdBy', 'createdAt'
+        ])
+        && data.id == carId
+        && isValidId(data.id)
+        && data.brand is string && data.brand.size() <= 80
+        && data.model is string && data.model.size() >= 1 && data.model.size() <= 120
+        && data.year is string && data.year.size() <= 20
+        && data.price is string && data.price.size() <= 40
+        && data.fuel is string && data.fuel.size() <= 40
+        && data.kilometers is string && data.kilometers.size() <= 40
+        && data.description is string && data.description.size() <= 2000
+        && isValidPhotoUrls(data.photoUrls)
+        && data.hasSubcollectionPhotos is bool
+        && data.photoCount is int && data.photoCount >= 0 && data.photoCount <= 12
+        && data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128
+        && data.createdAt is timestamp;
+    }
+
+    function isValidCarPhoto(data, carId, photoId) {
+      return data.keys().hasAll(['id', 'carId', 'order', 'dataUrl', 'createdBy', 'createdAt'])
+        && data.keys().hasOnly(['id', 'carId', 'order', 'dataUrl', 'createdBy', 'createdAt'])
+        && data.id == photoId
+        && isValidId(data.id)
+        && data.carId == carId
+        && isValidId(data.carId)
+        && data.order is int && data.order >= 0 && data.order < 12
+        && data.dataUrl is string && data.dataUrl.size() >= 1 && data.dataUrl.size() <= 350000
+        && data.createdBy == request.auth.uid
+        && data.createdBy is string && data.createdBy.size() <= 128
+        && data.createdAt == request.time;
+    }
+
+    function isValidAdminDoc(data, adminId) {
+      return data.keys().hasAll(['uid', 'role', 'createdAt'])
+        && data.keys().hasOnly(['uid', 'role', 'createdAt'])
+        && data.uid == adminId
+        && isValidId(data.uid)
+        && data.role == 'admin'
+        && data.createdAt == request.time;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /cars/{carId}
+    // Public showroom catalog (zero PII): public read, verified staff-only write
+    // -------------------------------------------------------------------------
+    match /cars/{carId} {
+      allow get: if isValidId(carId);
+      allow list: if true;
+
+      allow create: if isSignedIn()
+        && isValidId(carId)
+        && isValidCar(incoming(), carId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && isAdmin();
+
+      allow update: if isSignedIn()
+        && isValidId(carId)
+        && isValidCar(incoming(), carId)
+        && incoming().id == existing().id
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && (
+          isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'brand', 'model', 'year', 'price', 'fuel', 'kilometers',
+            'description', 'photoUrls', 'hasSubcollectionPhotos', 'photoCount'
+          ])
+        );
+
+      allow delete: if isSignedIn()
+        && isValidId(carId)
+        && isAdmin();
+
+      // -----------------------------------------------------------------------
+      // Subcollection: /cars/{carId}/photos/{photoId}
+      // Master Gate + Atomicity Guarantee (exists or existsAfter on parent car)
+      // -----------------------------------------------------------------------
+      match /photos/{photoId} {
+        allow get: if isValidId(carId) && isValidId(photoId);
+        allow list: if isValidId(carId);
+
+        allow create: if isSignedIn()
+          && isValidId(carId)
+          && isValidId(photoId)
+          && isValidCarPhoto(incoming(), carId, photoId)
+          && isAdmin()
+          && (
+            exists(/databases/$(database)/documents/cars/$(carId)) ||
+            existsAfter(/databases/$(database)/documents/cars/$(carId))
+          );
+
+        allow update: if false;
+
+        allow delete: if isSignedIn()
+          && isValidId(carId)
+          && isValidId(photoId)
+          && isAdmin();
+      }
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection: /admins/{adminId}
+    // Staff RBAC registry: isolated reads, no self-promotion
+    // -------------------------------------------------------------------------
+    match /admins/{adminId} {
+      allow get: if isSignedIn()
+        && isValidId(adminId)
+        && (request.auth.uid == adminId || isAdmin());
+
+      allow list: if isAdmin();
+
+      allow create: if isSignedIn()
+        && isValidId(adminId)
+        && isValidAdminDoc(incoming(), adminId)
+        && isAdmin();
+
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && isValidId(adminId)
+        && isAdmin();
+    }
+  }
+}
+
+/*
+ * ============================================================================
+ * FIREBASE STORAGE SECURITY RULES (Copy into Firebase Console -> Storage -> Rules)
+ * Public read for all customers; write/delete strictly for verified staff.
+ * ============================================================================
+ *
+ * rules_version = '2';
+ * service firebase.storage {
+ *   match /b/{bucket}/o {
+ *     match /cars/{carId}/{fileName} {
+ *       allow read: if true;
+ *       allow write: if request.auth != null
+ *         && request.auth.token.email_verified == true
+ *         && request.resource.size < 5 * 1024 * 1024
+ *         && request.resource.contentType.matches('image/.*');
+ *       allow delete: if request.auth != null
+ *         && request.auth.token.email_verified == true;
+ *     }
+ *   }
+ * }
+ */

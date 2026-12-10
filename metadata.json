@@ -1,0 +1,6 @@
+{
+  "name": "Angel Cars",
+  "description": "Angel Cars — Curated pre-owned luxury and performance car showroom with instant search, swipeable galleries, and voice-powered inventory management.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

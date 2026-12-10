@@ -1,0 +1,166 @@
+{
+  "entities": {
+    "Car": {
+      "title": "Car",
+      "description": "A vehicle listing displayed in the Angel Cars showroom.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier for the vehicle listing."
+        },
+        "brand": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Vehicle manufacturer or make (e.g., BMW, Toyota)."
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Required model name or title of the vehicle."
+        },
+        "year": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Model year of the vehicle."
+        },
+        "price": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Display asking price (e.g., ₹24.5 Lakhs)."
+        },
+        "fuel": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Fuel type (Petrol, Diesel, Hybrid, Electric, CNG)."
+        },
+        "kilometers": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Odometer reading in kilometers."
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000,
+          "description": "Detailed vehicle highlights, condition, and ownership history."
+        },
+        "photoUrls": {
+          "type": "array",
+          "description": "Ordered list of public photo URLs (max 12)."
+        },
+        "hasSubcollectionPhotos": {
+          "type": "boolean",
+          "description": "True when compressed vehicle photos are stored in the /photos subcollection."
+        },
+        "photoCount": {
+          "type": "number",
+          "description": "Total number of photos attached to this vehicle."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the staff member who published the car."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the car listing was created."
+        }
+      },
+      "required": [
+        "id",
+        "brand",
+        "model",
+        "year",
+        "price",
+        "fuel",
+        "kilometers",
+        "description",
+        "photoUrls",
+        "hasSubcollectionPhotos",
+        "photoCount",
+        "createdBy",
+        "createdAt"
+      ]
+    },
+    "CarPhoto": {
+      "title": "CarPhoto",
+      "description": "Compressed JPEG photo belonging to a vehicle in the /cars/{carId}/photos subcollection.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique identifier for this photo document."
+        },
+        "carId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Parent vehicle ID."
+        },
+        "order": {
+          "type": "number",
+          "description": "Zero-based display order index."
+        },
+        "dataUrl": {
+          "type": "string",
+          "maxLength": 350000,
+          "description": "Compressed JPEG data URI or HTTPS image URL."
+        },
+        "createdBy": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the staff member who uploaded the photo."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the photo was stored."
+        }
+      },
+      "required": ["id", "carId", "order", "dataUrl", "createdBy", "createdAt"]
+    },
+    "Admin": {
+      "title": "Admin",
+      "description": "Authorized staff record granting write permissions to Angel Cars inventory.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "Firebase Auth UID of the staff user."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin"],
+          "description": "Role designation."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when admin access was granted."
+        }
+      },
+      "required": ["uid", "role", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/cars/{carId}": {
+      "schema": { "$ref": "#/entities/Car" },
+      "description": "Public showroom vehicle catalog; readable by all visitors, writable only by verified staff."
+    },
+    "/cars/{carId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/CarPhoto" },
+      "description": "Compressed photo documents linked to a parent car; public read, staff-only write."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/Admin" },
+      "description": "Staff authorization registry; strictly restricted to admins."
+    }
+  }
+}

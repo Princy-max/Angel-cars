@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Oswald", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-charcoal: #0f1a2e;
+  --color-surface: #162440;
+  --color-surface-elevated: #1e3054;
+  --color-ivory: #f8f6f0;
+  --color-ivory-muted: #b6c2d9;
+  --color-brake-red: #e11d25;
+  --color-brake-red-hover: #f42831;
+  --color-brass: #c9a45c;
+  --color-brass-soft: #e6cb8e;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: #0f1a2e;
+    color: #f8f6f0;
+    font-family: "Inter", ui-sans-serif, system-ui, sans-serif;
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: #0f1a2e;
+    background-image:
+      radial-gradient(ellipse 85% 55% at 50% -10%, rgba(56, 108, 196, 0.28), transparent 65%),
+      radial-gradient(ellipse 50% 40% at 85% 20%, rgba(201, 164, 92, 0.1), transparent 60%);
+    color: #f8f6f0;
+    min-height: 100dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: "Oswald", ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: 0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid #c9a45c;
+    outline-offset: 2px;
+  }
+}
+
+.safe-top {
+  padding-top: env(safe-area-inset-top);
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.text-brass-metallic {
+  background: linear-gradient(135deg, #f5e2b5 0%, #d4af63 50%, #b38c44 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.license-plate-tag {
+  position: relative;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, #213459 0%, #172644 100%);
+  border: 1px solid rgba(201, 164, 92, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 2px 6px rgba(6, 12, 24, 0.4);
+}
+
+.showroom-card {
+  background: linear-gradient(180deg, #182847 0%, #121f38 100%);
+  border: 1px solid rgba(182, 194, 217, 0.14);
+  box-shadow: 0 18px 42px -22px rgba(5, 11, 24, 0.85);
+}
+
+.showroom-card:hover {
+  border-color: rgba(201, 164, 92, 0.48);
+  box-shadow:
+    0 24px 50px -18px rgba(5, 11, 24, 0.92),
+    0 0 0 1px rgba(201, 164, 92, 0.18);
+}
+
+.brake-btn {
+  background: linear-gradient(180deg, #ea222a 0%, #c8171e 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    0 10px 24px -10px rgba(225, 29, 37, 0.65);
+}
+
+.brake-btn:hover {
+  background: linear-gradient(180deg, #f62e36 0%, #d91c24 100%);
+}
+
+/* Elegant architectural web frame around the showroom canvas */
+.atelier-outer-mat {
+  background-color: #091120;
+  background-image:
+    radial-gradient(ellipse 90% 45% at 50% 0%, rgba(56, 108, 196, 0.22), transparent 65%),
+    radial-gradient(ellipse 60% 35% at 50% 100%, rgba(201, 164, 92, 0.1), transparent 70%);
+}
+
+.atelier-web-frame {
+  background-color: #0f1a2e;
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% -8%, rgba(56, 108, 196, 0.22), transparent 62%),
+    radial-gradient(ellipse 45% 35% at 88% 18%, rgba(201, 164, 92, 0.1), transparent 60%);
+  box-shadow:
+    0 30px 90px -20px rgba(3, 8, 18, 0.92),
+    0 0 0 1px rgba(201, 164, 92, 0.24),
+    inset 0 1px 0 rgba(230, 203, 142, 0.22);
+}
+
+.atelier-brass-rule {
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(201, 164, 92, 0.45) 20%,
+    rgba(230, 203, 142, 0.7) 50%,
+    rgba(201, 164, 92, 0.45) 80%,
+    transparent 100%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
